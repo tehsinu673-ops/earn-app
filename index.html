@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earn Pro Max - Real Tasks & Rewards</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #6c5ce7; --bg: #f4f7f6; --wa: #25d366; --gold: #ff9f43; --danger: #ff4757; }
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: var(--bg); color: #2d3436; overflow-x: hidden; }
+        .page { display: none; padding: 20px; min-height: 100vh; box-sizing: border-box; }
+        .active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .auth-card { max-width:450px; margin: 20px auto; background:white; padding:25px; border-radius:25px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid #eee; text-align:center; }
+        .header { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; padding: 30px 20px; border-radius: 0 0 35px 35px; text-align: center; }
+        
+        .bal-row { display: flex; gap: 10px; margin-top: 15px; }
+        .bal-box { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 18px; flex: 1; font-weight: 600; font-size: 13px; border: 1px solid rgba(255,255,255,0.3); }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px 0; }
+        .card { background: white; padding: 20px 10px; border-radius: 20px; text-align: center; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.04); transition: 0.3s; }
+        
+        input, select, textarea { width: 100%; padding: 14px; margin: 10px 0; border: 2px solid #edf2f7; border-radius: 12px; outline: none; box-sizing: border-box; font-family: 'Poppins'; }
+        .btn { background: var(--primary); color: white; border: none; padding: 16px; width: 100%; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 15px; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .task-box { background: white; padding: 18px; border-radius: 20px; margin-bottom: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 1px solid #f0f0f0; position: relative; overflow: hidden; }
+        .task-badge { position: absolute; top: 0; right: 0; background: var(--primary); color: white; padding: 5px 15px; border-radius: 0 0 0 15px; font-size: 11px; font-weight: 600; }
+        .task-reward-tag { color: #2ecc71; font-weight: 700; font-size: 14px; }
+        .warning-text { color: var(--danger); font-size: 18px; font-weight: 800; text-transform: uppercase; margin-bottom: 15px; display: block; border: 2px dashed var(--danger); padding: 10px; border-radius: 12px; }
+
+        .info-box { text-align: left; background: #f9f9f9; padding: 15px; border-radius: 15px; margin-bottom: 15px; border-left: 4px solid var(--primary); font-size: 13px; }
+
+        #wheel-container { position: relative; width: 280px; height: 280px; margin: 30px auto; }
+        #pointer { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-top: 35px solid #ff4757; z-index: 10; }
+        #wheel { width: 100%; height: 100%; border-radius: 50%; border: 10px solid #2d3436; transition: transform 5s cubic-bezier(0.1, 0, 0, 1); background: conic-gradient(#ff7675 0 72deg, #fdcb6e 72deg 144deg, #55efc4 144deg 216deg, #74b9ff 216deg 288deg, #a29bfe 288deg 360deg); position: relative; overflow: hidden; }
+        .w-num { position: absolute; width: 100%; height: 100%; text-align: center; font-weight: 800; color: white; padding-top: 25px; font-size: 20px; }
+        .n1 { transform: rotate(36deg); } .n2 { transform: rotate(108deg); } .n3 { transform: rotate(180deg); } .n4 { transform: rotate(252deg); } .n5 { transform: rotate(324deg); }
+        
+        .scratch-card { height: 100px; background: #ddd; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; }
+        .scratched { background: white !important; color: #2ecc71 !important; border: 2px solid #2ecc71; }
+        .back-btn { background: #fff; padding: 8px 18px; border-radius: 10px; cursor: pointer; display: inline-block; margin-bottom: 15px; font-weight: 600; border: 1px solid #ddd; }
+        
+        .status-pending { color: #f39c12; font-weight: bold; }
+        .status-approved { color: #2ecc71; font-weight: bold; }
+        .del-btn-task { background: #ff4757; color: white; border: none; padding: 4px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; float: right; }
+        .proof-img-preview { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin: 5px; border: 1px solid #ddd; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="p-auth" class="page active">
+    <div class="auth-card">
+        <h2 id="auth-title">Login Account</h2>
+        <div id="reg-fields" style="display:none;"><input type="text" id="reg-name" placeholder="Full Name"></div>
+        <input type="email" id="auth-email" placeholder="Email Address">
+        <input type="password" id="auth-pass" placeholder="Password">
+        <button class="btn" onclick="handleAuth()" id="auth-main-btn">Login</button>
+        <p onclick="toggleAuth()" id="toggle-txt" style="margin-top:15px; cursor:pointer; font-weight:700; color:var(--primary);">Don't have an account? Register</p>
+    </div>
+</div>
+
+<div id="p-dash" class="page">
+    <div class="header">
+        <h3 id="dash-user-name" style="margin:0;">User</h3>
+        <div class="bal-row">
+            <div class="bal-box">Wallet Balance<br><span class="pts-val" style="font-size:20px;">0</span> Pts</div>
+            <div class="bal-box" style="background:var(--gold);">Ads Balance<br><span id="ads-val" style="font-size:20px;">0</span> Pts</div>
+        </div>
+    </div>
+    <div class="grid">
+        <div class="card" onclick="nav('p-available-tasks')">🌍 Available Tasks</div>
+        <div class="card" onclick="nav('p-spin')">🎡 Spin Wheel</div>
+        <div class="card" onclick="nav('p-daily')">🎯 10 Tasks</div>
+        <div class="card" onclick="nav('p-scratch')">✨ Scratch</div>
+        <div class="card" onclick="nav('p-wa-task')" style="color:var(--wa);">🟢 WA Task</div>
+        <div class="card" onclick="nav('p-create-ad')">➕ Create Task</div>
+        <div class="card" onclick="nav('p-my-tasks')">📋 My Ads & Proofs</div>
+        <div class="card" onclick="nav('p-withdraw')">💰 Withdraw</div>
+        <div class="card" onclick="nav('p-deposit')">💳 Deposit</div>
+        <div class="card" onclick="nav('p-promo')" style="background: #fff0f0; border: 1px dashed var(--danger);">🎁 Promo Code</div>
+        <div class="card" onclick="nav('p-refer')">👥 Refer Link</div>
+        <div class="card" onclick="logout()" style="color:red;">🚪 Logout</div>
+    </div>
+</div>
+
+<div id="p-available-tasks" class="page">
+    <div class="back-btn" onclick="nav('p-dash')">⬅ Back</div>
+    <h3 style="margin-bottom:20px;">🌍 Task Channel</h3>
+    <div id="global-task-list"></div>
+</div>
+
+<div id="p-create-ad" class="page">
+    <div class="back-btn" onclick="nav('p-dash')">⬅ Back</div>
+    <div class="auth-card">
+        <span class="warning-text">Create Task Only Deposit Points</span>
+        <h3>➕ New Promotion</h3>
+        <select id="task-platform">
+            <option value="YouTube">📺 YouTube Subscriber</option>
+            <option value="WhatsApp">🟢 WhatsApp Group</option>
+            <option value="Telegram">✈️ Telegram Channel</option>
+            <option value="TikTok">📱 TikTok Follow</option>
+        </select>
+        <input type="text" id="task-link" placeholder="Paste Link Here">
+        <input type="number" id="task-reward" placeholder="Reward per user (Pts)">
+        <input type="number" id="task-limit" placeholder="User Limit">
+        <button class="btn" onclick="createNewTask()">Launch Task</button>
+    </div>
+</div>
+
+<div id="p-wa-task" class="page">
+    <div class="back-btn" onclick="nav('p-dash')">⬅ Back</div>
+    <div class="auth-card" style="border: 2px solid var(--wa);">
+        <h2>🟢 Official Channel</h2>
+        <div class="info-box">
+            Join our official WhatsApp channel for:<br>
+            • Daily New Promo Codes<br>
+            • App Updates & News<br>
+            • Support & Help
+        </div>
+        <button class="btn" onclick="window.open('https://whatsapp.com/channel/yourlink') " style="background:var(--wa);">JOIN NOW</button>
+        <button class="btn" onclick="alert('Points Claimed!')" style="margin-top:10px; background:#eee; color:#333;">Claim 30 Points</button>
+    </div>
+</div>
+
+<div id="p-deposit" class="page">
+    <div class="back-btn" onclick="nav('p-dash')">⬅ Back</div>
+    <div class="auth-card">
+        <h3 style="color:var(--primary);">💳 Deposit Details</h3>
+        <div class="info-box">
+            <b>Account Number:</b> 03019016682<br>
+            <b>Account Name:</b> TEHSIN ULLAH<br>
+            <b>Methods:</b> Easypaisa / JazzCash
+        </div>
+        <input type="number" id="dep-amount" placeholder="Enter Paid Amount (PKR)">
+        <input id="dep-tid" placeholder="Enter Transaction ID (TID)">
+        <button class="btn" onclick="submitDeposit()">Submit Proof</button>
+        <h4 style="margin-top:25px; text-align:left; border-bottom:1px solid #eee; padding-bottom:5px;">Deposit History</h4>
+        <div id="dep-history-list"></div>
+    </div>
+</div>
+
+<div id="p-withdraw" class="page">
+    <div class="back-btn" onclick="nav('p-dash')">⬅ Back</div>
+    <div class="auth-card">
+        <h3>💰 Withdraw Balance</h3>
+        <div class="info-box">
+            <b>Your Balance:</b> <span class="pts-val">0</span> Points<br>
+            <b>Rate:</b> 100 Points = 10 PKR<br>
+            <b>Minimum:</b> 3000 Points (300 PKR)
+        </div>
+        <select id="wit-method">
+            <option>Easypaisa</option>
+            <option>JazzCash</option>
+        </select>
+        <input id="wit-name" placeholder="Account Holder Name">
+        <input id="wit-num" placeholder="Account Number">
+        <input type="number" id="wit-pts" placeholder="Points to Withdraw">
+        <button class="btn" onclick="submitWithdraw()">Withdraw Now</button>
+        <h4 style="margin-top:25px; text-align:left; border-bottom:1px solid #eee; padding-bottom:5px;">Withdraw History</h4>
+        <div id="wit-history-list"></div>
+    </div>
+</div>
+
+<div id="p-my-tasks" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><h3>My Ads & Pending Proofs</h3><div id="my-ads-list"></div></div>
+<div id="p-spin" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><div id="wheel-container"><div id="pointer"></div><div id="wheel"><div class="w-num n1">10</div><div class="w-num n2">50</div><div class="w-num n3">5</div><div class="w-num n4">20</div><div class="w-num n5">100</div></div></div><button class="btn" id="spin-btn" onclick="runSpin()">SPIN</button><p id="spin-msg" style="text-align:center; color:red; font-weight:bold;"></p></div>
+<div id="p-scratch" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><div class="grid" id="scratch-grid"></div></div>
+<div id="p-daily" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><div id="daily-list"></div></div>
+<div id="p-promo" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><div class="auth-card"><input type="text" id="promo-input" placeholder="Enter Code"><button class="btn" onclick="redeemPromo()">Redeem</button></div></div>
+<div id="p-refer" class="page"><div class="back-btn" onclick="nav('p-dash')">⬅ Back</div><div class="auth-card"><div id="full-ref-link" style="word-break:break-all; font-size:12px; background:#f4f4f4; padding:10px;"></div><button class="btn" onclick="copyReferLink()" style="margin-top:10px;">Copy</button></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAu-upMoRa9ZmDF6y2w7CQFGvsJuD4XD5w",
+        authDomain: "app1-1192c.firebaseapp.com",
+        databaseURL: "https://app1-1192c-default-rtdb.firebaseio.com",
+        projectId: "app1-1192c",
+        storageBucket: "app1-1192c.firebasestorage.app",
+        messagingSenderId: "69763506208",
+        appId: "1:69763506208:web:9cdbe12237d9a1abc71c45"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database(), auth = firebase.auth();
+
+    let uID = null, uData = {}, isRegister = false, appLoaded = false;
+
+    auth.onAuthStateChanged(user => {
+        if(user) {
+            uID = user.uid;
+            db.ref('users/' + uID).on('value', snap => {
+                uData = snap.val() || {};
+                document.querySelectorAll('.pts-val').forEach(el => el.innerText = uData.points || 0);
+                document.getElementById('ads-val').innerText = uData.depPoints || 0;
+                document.getElementById('dash-user-name').innerText = "Hi, " + (uData.name || "User");
+                document.getElementById('full-ref-link').innerText = window.location.origin + window.location.pathname + "?ref=" + uData.refCode;
+                checkSpinStatus();
+                if(!appLoaded) { 
+                    initTasks(); 
+                    loadGlobalTasks(); 
+                    loadMyTasks(); 
+                    loadWithdrawHistory(); 
+                    loadDepositHistory(); 
+                    nav('p-dash'); 
+                    appLoaded = true; 
+                }
+            });
+        } else { nav('p-auth'); }
+    });
+
+    async function handleAuth() {
+        const email = document.getElementById('auth-email').value, pass = document.getElementById('auth-pass').value;
+        try {
+            if(isRegister) {
+                const name = document.getElementById('reg-name').value;
+                const res = await auth.createUserWithEmailAndPassword(email, pass);
+                await db.ref('users/' + res.user.uid).set({name, email, points: 50, depPoints: 0, refCode: "PRO"+Math.floor(1000+Math.random()*9000), lastSpin: "", scratches: {}, daily: {}});
+            } else { await auth.signInWithEmailAndPassword(email, pass); }
+        } catch(e) { alert(e.message); }
+    }
+
+    function toggleAuth() { isRegister = !isRegister; document.getElementById('reg-fields').style.display = isRegister ? 'block' : 'none'; document.getElementById('auth-title').innerText = isRegister ? "Register Account" : "Login Account"; }
+    function nav(id) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function logout() { auth.signOut().then(() => location.reload()); }
+
+    function initTasks() {
+        const sg = document.getElementById('scratch-grid'); sg.innerHTML = "";
+        for(let i=1; i<=10; i++){
+            let done = uData.scratches && uData.scratches[i];
+            sg.innerHTML += `<div class="scratch-card ${done?'scratched':''}" onclick="doScratch(this, ${i})">${done?'✓':'+5 Pts'}</div>`;
+        }
+        const dl = document.getElementById('daily-list'); dl.innerHTML = "";
+        for(let i=1; i<=10; i++){
+            let done = uData.daily && uData.daily[i];
+            dl.innerHTML += `<div class="task-box">Daily Task #${i} <br> ${done?'DONE ✓':`<button class="btn" style="width:100px; padding:5px;" onclick="doDaily(this, ${i})">Claim 5</button>`}</div>`;
+        }
+    }
+    async function doScratch(el, id) {
+        if(uData.scratches && uData.scratches[id]) return;
+        await db.ref('users/'+uID+'/points').transaction(v => (v||0)+5);
+        await db.ref('users/'+uID+'/scratches/'+id).set(true);
+        el.innerHTML = "✓"; el.classList.add('scratched');
+    }
+    async function doDaily(btn, id) {
+        await db.ref('users/'+uID+'/points').transaction(v => (v||0)+5);
+        await db.ref('users/'+uID+'/daily/'+id).set(true);
+        btn.parentElement.innerHTML = "DONE ✓";
+    }
+
+    // Daily Spin logic
+    function checkSpinStatus() {
+        const today = new Date().toDateString();
+        if(uData.lastSpin === today) {
+            document.getElementById('spin-btn').disabled = true;
+            document.getElementById('spin-msg').innerText = "Next spin available tomorrow!";
+        }
+    }
+
+    function runSpin() {
+        const today = new Date().toDateString();
+        if(uData.lastSpin === today) return alert("Already spun today!");
+
+        const wheel = document.getElementById('wheel');
+        const options = [10, 50, 5, 20, 100];
+        const randomIndex = Math.floor(Math.random() * options.length);
+        const winPts = options[randomIndex];
+        
+        // Calculate rotation (each slice is 72 deg)
+        const rotation = 3600 + (360 - (randomIndex * 72) - 36); 
+        wheel.style.transform = `rotate(${rotation}deg)`;
+        
+        document.getElementById('spin-btn').disabled = true;
+
+        setTimeout(async () => {
+            await db.ref('users/'+uID+'/points').transaction(v => (v||0) + winPts);
+            await db.ref('users/'+uID+'/lastSpin').set(today);
+            alert(`Congratulations! You won ${winPts} Points!`);
+        }, 5000);
+    }
+
+    function loadGlobalTasks() {
+        db.ref('user_tasks').on('value', snap => {
+            let h = "";
+            snap.forEach(c => {
+                const t = c.val();
+                if(t.creator !== uID && (t.completedCount || 0) < t.limit) {
+                    h += `<div class="task-box"><span class="task-badge">${t.type}</span><span class="task-title">Follow/Subscribe</span><span class="task-reward-tag">💰 +${t.reward} Pts</span><div class="task-btn-group"><button class="task-btn" style="background:#eee;" onclick="window.open('${t.link}')">Open</button><button class="task-btn" style="background:var(--primary); color:white;" onclick="submitProofWithFile('${c.key}', ${t.reward})">Upload Proof</button></div></div>`;
+                }
+            });
+            document.getElementById('global-task-list').innerHTML = h || "No tasks";
+        });
+    }
+
+    function submitProofWithFile(tid, r) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = e => {
+            const file = e.target.files[0];
+            if(file.size > 1000000) return alert("File too large (Max 1MB)");
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                const imgBase64 = ev.target.result;
+                await db.ref('task_proofs/' + tid).push({
+                    earner: uID,
+                    earnerName: uData.name,
+                    proofImg: imgBase64,
+                    reward: r,
+                    status: 'pending'
+                });
+                alert("Proof submitted!");
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    }
+
+    function createNewTask() {
+        const r = parseInt(document.getElementById('task-reward').value), l = parseInt(document.getElementById('task-limit').value);
+        if((uData.depPoints||0) < (r*l)) return alert("Low Ads Balance!");
+        db.ref('user_tasks').push({creator:uID, type:document.getElementById('task-platform').value, link:document.getElementById('task-link').value, reward:r, limit:l, completedCount:0});
+        db.ref('users/'+uID+'/depPoints').transaction(v => v - (r*l));
+        alert("Live!"); nav('p-dash');
+    }
+
+    function deleteMyTask(tid) {
+        if(confirm("Delete this task?")) {
+            db.ref('user_tasks/'+tid).remove();
+            db.ref('task_proofs/'+tid).remove();
+        }
+    }
+
+    function loadMyTasks() {
+        db.ref('user_tasks').orderByChild('creator').equalTo(uID).on('value', snap => {
+            let h = ""; snap.forEach(c => { h += `<div class="task-box"><button class="del-btn-task" onclick="deleteMyTask('${c.key}')">Delete</button>Task: ${c.val().type} (${c.val().completedCount}/${c.val().limit})<div id="p-${c.key}"></div></div>`; loadProofsForTask(c.key); });
+            document.getElementById('my-ads-list').innerHTML = h || "No Ads";
+        });
+    }
+
+    function loadProofsForTask(tid) {
+        db.ref('task_proofs/'+tid).on('value', snap => {
+            let h = ""; snap.forEach(c => { 
+                if(c.val().status=='pending') {
+                    h += `<div style="font-size:12px; border:1px solid #eee; padding:5px; margin-top:5px; border-radius:10px;">
+                        User: ${c.val().earnerName}<br>
+                        <img src="${c.val().proofImg}" class="proof-img-preview" onclick="window.open(this.src)">
+                        <br><button class="btn" style="padding:4px; font-size:11px; width:100px; background:#2ecc71;" onclick="approveProof('${tid}','${c.key}','${c.val().earner}',${c.val().reward})">Approve</button>
+                    </div>`; 
+                }
+            });
+            if(document.getElementById('p-'+tid)) document.getElementById('p-'+tid).innerHTML = h;
+        });
+    }
+
+    async function approveProof(tid, pKey, earnerId, reward) {
+        await db.ref('task_proofs/' + tid + '/' + pKey).update({status: 'approved'});
+        await db.ref('users/' + earnerId + '/points').transaction(v => (v||0) + reward);
+        await db.ref('user_tasks/' + tid + '/completedCount').transaction(v => (v||0) + 1);
+        alert("Approved!");
+    }
+
+    function submitDeposit() {
+        const amt = document.getElementById('dep-amount').value, tid = document.getElementById('dep-tid').value;
+        if(!amt || !tid) return alert("Fill all fields");
+        db.ref('deposits').push({uid: uID, name: uData.name, amount: amt, tid: tid, status: 'pending'});
+        alert("Deposit submitted!");
+    }
+
+    function submitWithdraw() {
+        const pts = parseInt(document.getElementById('wit-pts').value);
+        if(pts < 3000 || pts > uData.points) return alert("Invalid Points");
+        db.ref('withdraws').push({uid: uID, name: uData.name, method: document.getElementById('wit-method').value, accNum: document.getElementById('wit-num').value, points: pts, status: 'pending'});
+        db.ref('users/'+uID+'/points').transaction(v => v - pts);
+        alert("Withdrawal requested");
+    }
+
+    function loadWithdrawHistory() {
+        db.ref('withdraws').orderByChild('uid').equalTo(uID).on('value', snap => {
+            let h = ""; snap.forEach(c => { h += `<div style="font-size:12px; padding:5px; border-bottom:1px solid #eee;">${c.val().points} Pts - <span class="status-${c.val().status}">${c.val().status}</span></div>`; });
+            document.getElementById('wit-history-list').innerHTML = h;
+        });
+    }
+
+    function loadDepositHistory() {
+        db.ref('deposits').orderByChild('uid').equalTo(uID).on('value', snap => {
+            let h = ""; snap.forEach(c => { h += `<div style="font-size:12px; padding:5px; border-bottom:1px solid #eee;">Rs ${c.val().amount} - <span class="status-${c.val().status}">${c.val().status}</span></div>`; });
+            document.getElementById('dep-history-list').innerHTML = h;
+        });
+    }
+
+    function copyReferLink() {
+        navigator.clipboard.writeText(document.getElementById('full-ref-link').innerText);
+        alert("Copied!");
+    }
+</script>
+
+</body>
+</html>
